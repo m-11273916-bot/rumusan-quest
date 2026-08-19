@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rumusan Quest: Pemburu Fokus</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:linear-gradient(135deg,#17152b,#26345c);color:#fff;min-height:100vh}
+.container{max-width:1000px;margin:auto;padding:24px}
+.card{background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.15);backdrop-filter:blur(10px);border-radius:24px;padding:24px;box-shadow:0 18px 50px rgba(0,0,0,.25)}
+h1{margin:0 0 8px;font-size:clamp(28px,5vw,48px)}
+.subtitle{color:#d8ddff;margin-bottom:20px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0}
+.stat{background:rgba(0,0,0,.18);border-radius:16px;padding:12px;text-align:center}
+.stat b{display:block;font-size:24px;color:#ffe082}
+.badge{display:inline-block;padding:7px 12px;border-radius:99px;background:#ffe082;color:#2c2440;font-weight:800}
+.passage{background:#fff;color:#222;border-radius:18px;padding:20px;line-height:1.65;font-size:17px;margin:18px 0}
+.question{font-size:21px;font-weight:800;margin:18px 0 12px}
+.options{display:grid;gap:10px}
+button{font:inherit;border:0;cursor:pointer}
+.option{padding:15px 17px;border-radius:14px;text-align:left;background:#f3f5ff;color:#25273a;font-weight:650;transition:.2s}
+.option:hover{transform:translateY(-2px);background:#fff}
+.option.correct{background:#9df0bf!important;color:#103b24}
+.option.wrong{background:#ff9e9e!important;color:#551717}
+.option.disabled{pointer-events:none}
+.feedback{margin-top:14px;padding:14px;border-radius:14px;background:rgba(0,0,0,.2);display:none}
+.feedback.show{display:block}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.primary,.secondary{padding:13px 18px;border-radius:13px;font-weight:800}
+.primary{background:#ffe082;color:#2d2340}
+.secondary{background:rgba(255,255,255,.15);color:#fff}
+.progress{height:10px;background:rgba(255,255,255,.15);border-radius:99px;overflow:hidden}
+.progress div{height:100%;background:#ffe082;width:0%;transition:.3s}
+.timerbar{height:8px;background:rgba(255,255,255,.15);border-radius:99px;margin-top:10px;overflow:hidden}
+.timerbar div{height:100%;background:#ff9e9e;width:100%;transition:width 1s linear}
+.hidden{display:none}
+.tip{color:#e9ecff;font-size:14px}
+.result{text-align:center;padding:30px}
+.result .score{font-size:64px;font-weight:900;color:#ffe082}
+.rank{font-size:22px;font-weight:800}
+.small{font-size:13px;color:#cfd4f3}
+@media(max-width:700px){.stats{grid-template-columns:repeat(2,1fr)}.container{padding:14px}.card{padding:17px}}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="card" id="startScreen">
+    <span class="badge">BAHASA MELAYU • RUMUSAN</span>
+    <h1>🎯 Rumusan Quest</h1>
+    <p class="subtitle">Pemburu Fokus — cabaran mengenal fokus petikan sebelum membina rumusan.</p>
+    <div class="passage">
+      <b>🎮 Cara bermain</b>
+      <ol>
+        <li>Baca petikan dengan teliti.</li>
+        <li>Kenal pasti <b>fokus utama</b> yang diminta.</li>
+        <li>Pilih jawapan paling tepat. Jangan terpedaya dengan isi sampingan!</li>
+        <li>Jawapan tepat mendapat mata. Masa yang pantas memberi bonus.</li>
+      </ol>
+      <p class="tip">💡 Petua: Tanya diri sendiri — “Petikan ini paling banyak membincangkan tentang APA?”</p>
+    </div>
+    <div class="actions">
+      <button class="primary" onclick="startGame()">🚀 Mula Misi</button>
+    </div>
+  </div>
+
+  <div class="card hidden" id="gameScreen">
+    <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap">
+      <span class="badge" id="levelBadge">MISI 1</span>
+      <span>⭐ Mata: <b id="score">0</b></span>
+    </div>
+    <div class="stats">
+      <div class="stat"><b id="qNo">1</b><span>Soalan</span></div>
+      <div class="stat"><b id="streak">0</b><span>Streak 🔥</span></div>
+      <div class="stat"><b id="hintCount">3</b><span>Petunjuk 💡</span></div>
+      <div class="stat"><b id="time">25</b><span>Saat</span></div>
+    </div>
+    <div class="progress"><div id="progress"></div></div>
+    <div class="timerbar"><div id="timer"></div></div>
+    <div class="passage" id="passage"></div>
+    <div class="question" id="question"></div>
+    <div class="options" id="options"></div>
+    <div class="feedback" id="feedback"></div>
+    <div class="actions">
+      <button class="secondary" id="hintBtn" onclick="useHint()">💡 Gunakan Petunjuk</button>
+      <button class="primary hidden" id="nextBtn" onclick="nextQuestion()">Seterusnya ➜</button>
+    </div>
+  </div>
+
+  <div class="card hidden" id="resultScreen">
+    <div class="result">
+      <div class="badge">🏆 MISI SELESAI</div>
+      <h1>Hebat, Pemburu Fokus!</h1>
+      <div class="score" id="finalScore">0</div>
+      <div class="rank" id="rank"></div>
+      <p id="resultText"></p>
+      <div class="passage" style="text-align:left">
+        <b>📌 Formula pantas mengenal fokus:</b>
+        <ul>
+          <li>Kenal pasti kata kunci dalam arahan soalan.</li>
+          <li>Bezakan <b>fokus utama</b> dengan contoh, huraian dan kesan.</li>
+          <li>Semak semua perenggan: adakah isi pilihan benar-benar menjawab fokus?</li>
+          <li>Jangan pilih topik yang terlalu umum jika soalan meminta aspek tertentu.</li>
+        </ul>
+      </div>
+      <div class="actions" style="justify-content:center">
+        <button class="primary" onclick="restart()">🔄 Main Semula</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const questions=[
+{
+p:"Amalan membaca dapat meningkatkan penguasaan bahasa seseorang. Selain menambah kosa kata, membaca juga membantu murid membina ayat dengan lebih baik. Bahan bacaan yang pelbagai turut membuka pengetahuan tentang dunia dan melatih seseorang berfikir secara kritis. Oleh itu, ibu bapa dan guru perlu menggalakkan budaya membaca sejak kecil.",
+q:"Apakah fokus yang paling tepat untuk rumusan berdasarkan petikan ini?",
+o:["Kepentingan dan usaha menggalakkan amalan membaca","Cara memilih buku yang sesuai untuk murid","Masalah murid yang tidak suka membaca","Jenis-jenis bahan bacaan yang popular"],
+a:0,e:"Petikan menghuraikan manfaat membaca dan diakhiri dengan usaha menggalakkan budaya membaca. Jadi fokus paling tepat ialah kepentingan dan usaha menggalakkan amalan membaca."
+},
+{
+p:"Penggunaan pengangkutan awam dapat mengurangkan jumlah kenderaan persendirian di jalan raya. Keadaan ini membantu mengurangkan kesesakan lalu lintas dan pencemaran udara. Kerajaan boleh meningkatkan kekerapan bas, memperluas rangkaian rel dan menyediakan kemudahan yang lebih selesa. Masyarakat pula perlu mengubah sikap dengan memilih pengangkutan awam.",
+q:"Apakah fokus utama petikan?",
+o:["Kesan pencemaran udara terhadap kesihatan","Kepentingan dan langkah meningkatkan penggunaan pengangkutan awam","Masalah pengangkutan awam di kawasan bandar","Jenis pengangkutan yang digunakan oleh masyarakat"],
+a:1,e:"Petikan menggabungkan sebab pengangkutan awam penting serta langkah kerajaan dan masyarakat untuk meningkatkannya."
+},
+{
+p:"Sisa makanan yang dibuang begitu sahaja boleh menimbulkan bau busuk dan menarik haiwan perosak. Pembaziran makanan juga bermaksud sumber seperti air, tenaga dan kos pengeluaran telah digunakan secara sia-sia. Masalah ini boleh dikurangkan melalui perancangan pembelian, penyimpanan makanan yang betul dan amalan menghabiskan makanan. Lebihan makanan yang sesuai juga boleh dikomposkan.",
+q:"Fokus rumusan yang paling sesuai ialah...",
+o:["Kepentingan membeli makanan yang mahal","Punca haiwan perosak di kawasan perumahan","Kesan pembaziran makanan dan langkah mengatasinya","Cara menghasilkan kompos daripada sisa makanan"],
+a:2,e:"Petikan menyatakan kesan pembaziran makanan dan beberapa langkah mengatasinya. Kompos hanya salah satu langkah, bukan fokus keseluruhan."
+},
+{
+p:"Aktiviti bersukan secara berkala dapat membantu seseorang mengekalkan kecergasan fizikal. Selain itu, sukan dapat membentuk disiplin, meningkatkan keyakinan diri dan menggalakkan hubungan sosial. Untuk memastikan aktiviti ini berterusan, seseorang perlu memilih aktiviti yang sesuai, menetapkan jadual dan mendapatkan rehat yang mencukupi.",
+q:"Apakah fokus utama petikan?",
+o:["Jenis sukan yang paling mencabar","Kepentingan aktiviti bersukan dan cara mengamalkannya","Kesan sukan terhadap prestasi atlet profesional","Cara mendapatkan rehat selepas bersukan"],
+a:1,e:"Terdapat dua bahagian jelas: manfaat bersukan dan cara memastikan amalan bersukan berterusan."
+},
+{
+p:"Penggunaan teknologi dalam pembelajaran memberi peluang kepada murid mengakses bahan pendidikan dengan cepat. Video, simulasi dan kuiz interaktif dapat menjadikan pembelajaran lebih menarik. Namun begitu, penggunaan peranti secara berlebihan boleh mengganggu tumpuan. Oleh itu, murid perlu mengurus masa dan menggunakan teknologi secara terkawal.",
+q:"Apakah fokus paling tepat?",
+o:["Kelebihan dan keburukan permainan video","Kepentingan memiliki telefon pintar","Kebaikan teknologi dalam pembelajaran serta cara menggunakannya secara terkawal","Cara menghasilkan video pendidikan"],
+a:2,e:"Petikan menekankan manfaat teknologi untuk pembelajaran, kemudian memberi peringatan tentang penggunaan berlebihan dan langkah kawalan."
+},
+{
+p:"Kawasan hijau di bandar seperti taman awam dapat menyediakan ruang rekreasi kepada penduduk. Tumbuhan di kawasan tersebut turut membantu menyejukkan persekitaran dan meningkatkan kualiti udara. Pihak berkuasa boleh menambah taman, menanam pokok dan memastikan kawasan hijau diselenggara dengan baik.",
+q:"Fokus yang sesuai untuk rumusan ialah...",
+o:["Kepentingan kawasan hijau dan usaha mengekalkannya","Cara menghias taman awam","Jenis pokok yang sesuai ditanam di bandar","Aktiviti rekreasi kegemaran penduduk bandar"],
+a:0,e:"Petikan menerangkan kepentingan kawasan hijau dan tindakan yang boleh dilakukan untuk mengekalkannya."
+},
+{
+p:"Tidur yang mencukupi penting untuk memastikan tubuh mendapat rehat yang diperlukan. Kekurangan tidur boleh menyebabkan seseorang sukar memberikan tumpuan dan berasa letih. Amalan seperti menetapkan waktu tidur yang tetap, mengurangkan penggunaan peranti sebelum tidur dan menyediakan suasana bilik yang selesa dapat membantu meningkatkan kualiti tidur.",
+q:"Apakah fokus petikan?",
+o:["Punca seseorang menggunakan peranti","Kesan dan langkah meningkatkan kualiti tidur","Kepentingan bilik tidur yang besar","Jenis aktiviti sebelum waktu tidur"],
+a:1,e:"Petikan menerangkan kesan kekurangan tidur serta langkah untuk mendapatkan tidur yang lebih berkualiti."
+},
+{
+p:"Kemahiran mengurus wang perlu dipupuk sejak usia muda. Murid boleh belajar membezakan keperluan dengan kehendak, menyediakan bajet dan menyimpan sebahagian wang yang diterima. Sikap berbelanja tanpa perancangan pula boleh menyebabkan wang cepat habis. Pendidikan kewangan di sekolah dan di rumah dapat membantu murid membuat keputusan yang lebih bijak.",
+q:"Fokus rumusan ialah...",
+o:["Cara mendapatkan wang saku yang banyak","Kepentingan pengurusan wang dan cara mengamalkannya","Punca harga barang semakin meningkat","Jenis-jenis pekerjaan yang sesuai untuk murid"],
+a:1,e:"Fokus merangkumi kepentingan kemahiran mengurus wang dan cara mengamalkannya, bukan sekadar menyimpan."
+}
+];
+
+let i=0,score=0,streak=0,hints=3,timer=25,interval=null,answered=false;
+
+function startGame(){
+ document.getElementById("startScreen").classList.add("hidden");
+ document.getElementById("resultScreen").classList.add("hidden");
+ document.getElementById("gameScreen").classList.remove("hidden");
+ i=0;score=0;streak=0;hints=3;loadQuestion();
+}
+function loadQuestion(){
+ answered=false; timer=25;
+ const x=questions[i];
+ document.getElementById("levelBadge").textContent="MISI "+(i+1);
+ document.getElementById("qNo").textContent=i+1+"/"+questions.length;
+ document.getElementById("score").textContent=score;
+ document.getElementById("streak").textContent=streak;
+ document.getElementById("hintCount").textContent=hints;
+ document.getElementById("time").textContent=timer;
+ document.getElementById("progress").style.width=((i)/questions.length*100)+"%";
+ document.getElementById("passage").textContent=x.p;
+ document.getElementById("question").textContent=x.q;
+ const box=document.getElementById("options"); box.innerHTML="";
+ x.o.forEach((text,n)=>{
+   const b=document.createElement("button"); b.className="option"; b.textContent=String.fromCharCode(65+n)+". "+text;
+   b.onclick=()=>answer(n,b); box.appendChild(b);
+ });
+ document.getElementById("feedback").className="feedback";
+ document.getElementById("feedback").textContent="";
+ document.getElementById("nextBtn").classList.add("hidden");
+ document.getElementById("hintBtn").disabled=false;
+ document.getElementById("timer").style.width="100%";
+ clearInterval(interval);
+ interval=setInterval(()=>{timer--; document.getElementById("time").textContent=timer; document.getElementById("timer").style.width=(timer/25*100)+"%"; if(timer<=0){clearInterval(interval); answer(-1,null)}},1000);
+}
+function answer(n,btn){
+ if(answered)return;
+ answered=true; clearInterval(interval);
+ const x=questions[i], buttons=[...document.querySelectorAll(".option")];
+ buttons.forEach(b=>b.classList.add("disabled"));
+ if(n===x.a){
+   let pts=100+(timer*5)+(streak*20); score+=pts; streak++;
+   btn.classList.add("correct");
+   showFeedback("✅ Betul! +"+pts+" mata<br>"+x.e);
+ }else{
+   streak=0;
+   if(btn)btn.classList.add("wrong");
+   buttons[x.a].classList.add("correct");
+   showFeedback((n===-1?"⏰ Masa tamat! ":"❌ Belum tepat. ")+x.e);
+ }
+ document.getElementById("score").textContent=score;
+ document.getElementById("streak").textContent=streak;
+ document.getElementById("nextBtn").classList.remove("hidden");
+ document.getElementById("hintBtn").disabled=true;
+}
+function showFeedback(t){const f=document.getElementById("feedback");f.innerHTML=t;f.classList.add("show")}
+function useHint(){
+ if(answered||hints<=0)return;
+ hints--;document.getElementById("hintCount").textContent=hints;
+ const x=questions[i], buttons=[...document.querySelectorAll(".option")];
+ const wrong=buttons.map((_,n)=>n).filter(n=>n!==x.a);
+ const remove=wrong.sort(()=>Math.random()-.5).slice(0,2);
+ remove.forEach(n=>{buttons[n].style.opacity=".25";buttons[n].disabled=true;buttons[n].textContent+="  ✖"}); 
+ score=Math.max(0,score-30);document.getElementById("score").textContent=score;
+}
+function nextQuestion(){i++; if(i>=questions.length)finish(); else loadQuestion()}
+function finish(){
+ clearInterval(interval);
+ document.getElementById("gameScreen").classList.add("hidden");
+ document.getElementById("resultScreen").classList.remove("hidden");
+ document.getElementById("finalScore").textContent=score;
+ let r=score>=1000?"🏆 MASTER PEMBURU FOKUS":score>=700?"🌟 PEMBURU FOKUS HEBAT":score>=450?"👍 PEMBACA BIJAK":"📚 TERUS BERLATIH";
+ document.getElementById("rank").textContent=r;
+ document.getElementById("resultText").textContent="Kamu telah menyelesaikan "+questions.length+" cabaran mengenal fokus. Cuba lagi untuk memecahkan skor sendiri!";
+}
+function restart(){startGame()}
+</script>
+</body>
+</html>
